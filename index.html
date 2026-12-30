@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>쁘띠 위시북</title>
+  <meta name="theme-color" content="#ffd3e4">
+  <!-- 폰 홈 화면에 추가했을 때 앱처럼 보이게 하는 설정 -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="images/icon-192.png">
+  <link rel="apple-touch-icon" href="images/icon-180.png">
+  <meta name="apple-mobile-web-app-title" content="위시북">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== 맨 위: 제목 명찰 + 캐릭터 말풍선 ===== -->
+  <header class="top">
+    <h1 class="lace"><span>쁘띠 위시북</span></h1>
+    <div class="guide">
+      <p class="bubble" id="bubble" aria-live="polite"></p>
+      <img class="mascot" src="images/mascot.svg" alt="" width="108" height="114">
+    </div>
+  </header>
+
+  <!-- ===== 로그인 화면 (Firebase를 연결했을 때만 보여요) ===== -->
+  <section class="book login" id="loginView" hidden>
+    <p>로그인하면 컴퓨터와 폰에서 같은 리스트를 볼 수 있어요.</p>
+    <button class="btn btn-main" id="loginBtn" type="button">구글로 로그인</button>
+    <p class="error" id="loginError" role="alert"></p>
+  </section>
+
+  <!-- ===== 리스트 화면 ===== -->
+  <main class="book" id="listView" hidden>
+    <img class="deco deco-heart" src="images/heart.svg" alt="">
+    <img class="deco deco-star" src="images/star.svg" alt="">
+    <img class="deco deco-flower" src="images/flower.svg" alt="">
+
+    <div class="filters">
+      <div class="filter"><span class="filter-name">종류</span><div class="chips" id="filterKind"></div></div>
+      <div class="filter"><span class="filter-name">사는 곳</span><div class="chips" id="filterPlace"></div></div>
+    </div>
+
+    <div class="status">
+      <div class="gingham" id="hearts" role="img"></div>
+      <p class="total" id="total"></p>
+    </div>
+
+    <ul class="grid" id="grid"></ul>
+
+    <div class="empty" id="empty" hidden>
+      <img src="images/gift.svg" alt="" width="96" height="96">
+      <p id="emptyText"></p>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span id="saveMode"></span>
+    <button class="link" id="logoutBtn" type="button" hidden>로그아웃</button>
+  </footer>
+
+  <button class="btn btn-main add" id="addBtn" type="button" hidden>+ 위시 담기</button>
+
+  <!-- ===== 추가 / 수정 창 ===== -->
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <form id="form" novalidate>
+      <h2 id="editorTitle">위시 담기</h2>
+
+      <label class="photo" id="photoBox">
+        <input type="file" id="photoInput" accept="image/*" aria-label="이미지 고르기">
+        <img id="photoPreview" src="images/gift.svg" alt="">
+        <span id="photoText">이미지 고르기</span>
+      </label>
+      <button class="link" id="photoClear" type="button" hidden>이미지 빼기</button>
+
+      <label class="field"><span>이름</span>
+        <input id="fName" type="text" maxlength="60" autocomplete="off">
+      </label>
+
+      <label class="field"><span>설명 (비워도 돼요)</span>
+        <textarea id="fDesc" rows="2" maxlength="500"></textarea>
+      </label>
+
+      <div class="field"><label for="fPrice">가격</label>
+        <div class="price-row">
+          <input id="fPrice" type="text" inputmode="numeric" autocomplete="off">
+          <label class="pick"><input type="radio" name="currency" value="KRW"><span>₩ 원</span></label>
+          <label class="pick"><input type="radio" name="currency" value="JPY"><span>¥ 엔</span></label>
+        </div>
+      </div>
+
+      <fieldset class="field"><legend>종류</legend><div class="chips wrap" id="pickKind"></div></fieldset>
+      <fieldset class="field"><legend>사는 곳</legend><div class="chips wrap" id="pickPlace"></div></fieldset>
+
+      <p class="error" id="formError" role="alert"></p>
+      <div class="actions">
+        <button class="btn btn-danger" id="deleteBtn" type="button">삭제</button>
+        <button class="btn" id="cancelBtn" type="button">닫기</button>
+        <button class="btn btn-main" id="saveBtn" type="submit">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== "정말 할까요?" 확인 창 ===== -->
+  <dialog id="confirmBox" class="small" aria-labelledby="confirmText">
+    <p id="confirmText"></p>
+    <div class="actions">
+      <button class="btn" id="confirmNo" type="button">아니요</button>
+      <button class="btn btn-main" id="confirmYes" type="button">네</button>
+    </div>
+  </dialog>
+
+  <!-- 순서가 중요해요: 설정 → 저장 → 화면 -->
+  <script src="config.js"></script>
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
