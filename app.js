@@ -19,7 +19,15 @@ let items = [];                         // 위시 전체
 const filter = { kind: "", place: "" }; // 고른 분류 ("" = 전체)
 
 /* 위시 하나의 모양
-   { id, name, desc, image, price, currency, kind, place, bought, createdAt } */
+   { id, name, desc, image, price, currency, kind, places, bought, createdAt }
+   places는 여러 개라서 목록이에요. 예: ["돈키호테", "편의점"] */
+
+// 위시의 분류를 목록으로 꺼내기 (종류는 1개, 사는 곳은 여러 개)
+// 예전에 담은 위시는 place에 한 곳만 적혀 있어서 그것도 읽어 줘요.
+function valuesOf(item, key) {
+  if (key === "place" && item.places) return item.places;
+  return item[key] ? [item[key]] : [];
+}
 
 const money = (n, currency) =>
   (currency === "JPY" ? "¥" : "₩") + Number(n).toLocaleString("ko-KR");
@@ -27,7 +35,7 @@ const money = (n, currency) =>
 // config.js의 분류 + 내가 직접 추가해서 쓰고 있는 분류
 function options(key) {
   const base = key === "kind" ? KINDS : PLACES;
-  return [...new Set([...base, ...items.map(x => x[key]).filter(Boolean)])];
+  return [...new Set([...base, ...items.flatMap(x => valuesOf(x, key))])];
 }
 
 // ---------- 2. 목록 그리기 ----------
@@ -40,7 +48,7 @@ function render() {
   drawFilter($("filterPlace"), "place");
 
   const shown = items
-    .filter(x => (!filter.kind || x.kind === filter.kind) && (!filter.place || x.place === filter.place))
+    .filter(x => (!filter.kind || x.kind === filter.kind) && (!filter.place || valuesOf(x, "place").includes(filter.place)))
     // 아직 안 산 것 먼저, 그 안에서는 최근에 담은 것 먼저
     .sort((a, b) => a.bought - b.bought || b.createdAt - a.createdAt);
 
@@ -86,7 +94,7 @@ function drawCard(item) {
 
   const tags = make("span", "tags");
   if (item.kind) tags.append(make("span", "tag tag-kind", item.kind));
-  if (item.place) tags.append(make("span", "tag tag-place", item.place));
+  for (const place of valuesOf(item, "place")) tags.append(make("span", "tag tag-place", place));
   if (tags.children.length) open.append(tags);
 
   // 가격 칸 + 샀어요 하트
@@ -154,8 +162,9 @@ let draft = {};       // 창 안에서 고른 분류와 이미지
 function openEditor(item) {
   editing = item || null;
   draft = {
-    kind:  item ? item.kind  : filter.kind,
-    place: item ? item.place : filter.place,
+    // 고른 분류는 둘 다 목록으로 기억해요
+    kind:  item ? valuesOf(item, "kind")  : [filter.kind].filter(Boolean),
+    place: item ? valuesOf(item, "place") : [filter.place].filter(Boolean),
     image: item ? item.image : ""
   };
   $("editorTitle").textContent = item ? "위시 수정" : "위시 담기";
@@ -173,17 +182,18 @@ function openEditor(item) {
   $("editor").scrollTop = 0;
 }
 
-// 분류 고르기 + 직접 추가
+// 분류 고르기 + 직접 추가 (종류는 하나만, 사는 곳은 여러 개)
 function drawPicker(box, key) {
-  const names = [...new Set([...options(key), draft[key]].filter(Boolean))];
+  const names = [...new Set([...options(key), ...draft[key]])];
   const chips = names.map(name => {
     const chip = make("button", "chip chip-" + key, name);
     chip.type = "button";
-    chip.setAttribute("aria-pressed", draft[key] === name);
+    chip.setAttribute("aria-pressed", draft[key].includes(name));
     chip.onclick = () => {
-      draft[key] = draft[key] === name ? "" : name;   // 다시 누르면 해제
+      if (draft[key].includes(name)) draft[key] = draft[key].filter(x => x !== name);  // 다시 누르면 해제
+      else draft[key] = key === "place" ? [...draft[key], name] : [name];
       box.querySelectorAll("button.chip").forEach(c =>
-        c.setAttribute("aria-pressed", c.textContent === draft[key]));
+        c.setAttribute("aria-pressed", draft[key].includes(c.textContent)));
     };
     return chip;
   });
@@ -193,7 +203,9 @@ function drawPicker(box, key) {
   input.setAttribute("aria-label", (key === "kind" ? "종류" : "사는 곳") + " 직접 추가");
   const add = () => {
     const name = input.value.trim();
-    if (name) { draft[key] = name; drawPicker(box, key); }
+    if (!name) return;
+    draft[key] = key === "place" ? [...new Set([...draft[key], name])] : [name];
+    drawPicker(box, key);
   };
   input.onchange = add;
   input.onkeydown = e => {
@@ -217,8 +229,8 @@ $("form").onsubmit = async e => {
     image: draft.image,
     price: priceText ? Number(priceText) : null,
     currency: document.querySelector("[name=currency]:checked").value,
-    kind: draft.kind,
-    place: draft.place,
+    kind: draft.kind[0] || "",
+    places: draft.place,
     bought: editing ? editing.bought : false,
     createdAt: editing ? editing.createdAt : Date.now()
   };
